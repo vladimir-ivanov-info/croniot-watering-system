@@ -5,3 +5,11 @@ CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
 CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
 CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
+
+# Firmware updates download at ~45 KB/s with the stock 5760-byte TCP window: the
+# image is read in chunks and written to flash between reads, and the sender
+# has to wait whenever the window is full. A larger window (and a receive
+# mailbox that can hold as many segments, ~window / 1440) lets it keep
+# sending while the board is writing to flash.
+CONFIG_LWIP_TCP_WND_DEFAULT=16384
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=12
