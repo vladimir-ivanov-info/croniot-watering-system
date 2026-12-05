@@ -39,6 +39,8 @@ ADS1115Controller::~ADS1115Controller() {
 }
 
 int ADS1115Controller::readValueBlocking(int pin) {
+    if (paused_.load()) return -1;
+
     std::error_code ec;
 
     // Leer milivoltios desde el canal especificado

@@ -7,6 +7,7 @@
 #include "TasksInitializer.h"
 #include "SensorsInitializer.h"
 #include "TaskWaterPlants.h"
+#include "ADS1115Controller.h"
 #include "ota/Ota.h"
 
 #include "freertos/FreeRTOS.h"
@@ -97,6 +98,10 @@ static void configureOta() {
         gpio_set_level(TaskWaterPlants::pinElectricValve1, kValveLineIdle);
         gpio_set_level(TaskWaterPlants::pinElectricValve2, kValveLineIdle);
     });
+    // No ADS1115 (I2C) reads while the update erases and writes the flash.
+    // Sensors read 0 for those ~20 s.
+    croniot::ota::setFlashWriteHooks([] { ADS1115Controller::instance().setPaused(true); },
+                                     [] { ADS1115Controller::instance().setPaused(false); });
 }
 
 extern "C" void app_main(void) {
