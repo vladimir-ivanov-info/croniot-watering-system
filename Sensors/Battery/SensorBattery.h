@@ -2,7 +2,6 @@
 #define SENSORBATTERY_H
 
 #include "Messages/MessageSensorData.h"
-#include "Sensors/ReportPolicy.h"
 #include "Sensors/SensorDefs.h"
 #include "Sensors/Sensor.h"
 #include "Sensors/ADS1115Controller.h"
@@ -13,15 +12,9 @@
 
 class SensorBattery : public Sensor {
 public:
-    // Plan §7.2's own example (battery->setReporting(1000,
-    // ReportPolicy::Batch(60))) - battery percentage changes slowly, so
-    // 60 readings (one minute at this sensor's 3s sample period) in a
-    // single batch is a real bandwidth win with no loss of resolution
-    // that matters. Battery *power* stays on the legacy immediate path
-    // below (sendSensorData) - deliberately not batched, to demonstrate
-    // (and actually use) both paths from the same Sensor subclass.
-    SensorBattery() { setReporting(3000, croniot::ReportPolicy::Batch(/*periodSec=*/60)); }
-
+    // Every reading is published right away, like the other sensors:
+    // the app only receives sensor values live over MQTT, and batched
+    // samples go to the database without ever reaching it.
     void run() override;
 
     void stop() {
