@@ -43,7 +43,8 @@ void SensorBattery::taskBattery(void* pvParameters) {
         const std::string batteryPowerStr = SensorBatteryLogic::formatMax2Decimals(batteryPower);
         const std::string batteryVoltageStr = SensorBatteryLogic::formatMax2Decimals(batteryVoltage);
 
-        self->reportSample(SENSOR_BATTERY_PERCENTAGE, voltageBatteryPercentage);
+        self->sendSensorData(SENSOR_BATTERY_PERCENTAGE,
+                             SensorBatteryLogic::formatMax2Decimals(voltageBatteryPercentage));
         self->sendSensorData(SENSOR_BATTERY_POWER_CONSUMPTION, batteryPowerStr);
 
         vTaskDelay(pdMS_TO_TICKS(3000));
