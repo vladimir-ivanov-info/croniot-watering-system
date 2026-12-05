@@ -25,6 +25,17 @@ TEST(WaterSequenceController, CloseWaterValveSetsValve2ClosedValve1Off) {
     EXPECT_EQ(fake.calls, expected);
 }
 
+TEST(WaterSequenceController, ReleaseValveSetsBothValveLinesLow) {
+    FakeWaterGpioDriver fake;
+    WaterSequenceController sequence(fake);
+
+    sequence.closeWaterValve();
+    sequence.releaseValve();
+
+    EXPECT_EQ(fake.valve1Level, 0);
+    EXPECT_EQ(fake.valve2Level, 0);
+}
+
 TEST(WaterSequenceController, StartWateringTurnsPumpOn) {
     FakeWaterGpioDriver fake;
     WaterSequenceController sequence(fake);
@@ -51,14 +62,20 @@ TEST(WaterSequenceController, FullSequenceCallOrderAndPinStates) {
     sequence.startWatering();
     sequence.stopWatering();
     sequence.closeWaterValve();
+    sequence.releaseValve();
 
     std::vector<Call> expected = {
         {"valve1", 1}, {"valve2", 0},  // open
         {"pump", 0},                    // start (kPumpOnLevel)
         {"pump", 1},                    // stop (kPumpOffLevel)
         {"valve2", 1}, {"valve1", 0},  // close
+        {"valve2", 0}, {"valve1", 0},  // release: nothing left driven
     };
     EXPECT_EQ(fake.calls, expected);
+    // Resting state, the one wateringIdle() in main.cpp requires.
+    EXPECT_EQ(fake.valve1Level, 0);
+    EXPECT_EQ(fake.valve2Level, 0);
+    EXPECT_EQ(fake.pumpLevel, WaterSequenceController::kPumpOffLevel);
 }
 
 TEST(WaterSequenceController, DriveToSafeStateEndsWithEverythingOff) {

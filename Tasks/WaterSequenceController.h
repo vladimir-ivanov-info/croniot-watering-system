@@ -20,9 +20,7 @@ public:
         driver_.setValve1Level(0);
         driver_.setPumpLevel(kPumpOffLevel);
 
-        // DISCONNECT
-        driver_.setValve2Level(0);
-        driver_.setValve1Level(0);
+        releaseValve();
     }
 
     void openWaterValve() {
@@ -32,6 +30,15 @@ public:
 
     void closeWaterValve() {
         driver_.setValve2Level(1);
+        driver_.setValve1Level(0);
+    }
+
+    // DISCONNECT: both valve lines low, so the valve motor is no longer driven
+    // once it has finished moving. This is the resting state main.cpp's OTA
+    // gate (wateringIdle) expects. Call it after closeWaterValve() and the
+    // time the valve needs to close.
+    void releaseValve() {
+        driver_.setValve2Level(0);
         driver_.setValve1Level(0);
     }
 

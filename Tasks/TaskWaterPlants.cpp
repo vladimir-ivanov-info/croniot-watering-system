@@ -121,5 +121,10 @@ void TaskWaterPlants::executeTask(SimpleTaskData& taskData) {
         TaskController::instance().enqueueTaskProgressUpdate(prog);
     }
 
+    // The valve has had its closing time: stop driving it, so both lines are
+    // back to the resting state (otherwise valve2 stays high until reboot and
+    // wateringIdle() in main.cpp keeps refusing firmware updates).
+    sequence_.releaseValve();
+
     ESP_LOGI(TAG, "Watering task finished");
 }
