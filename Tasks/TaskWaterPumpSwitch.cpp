@@ -29,6 +29,9 @@ void TaskWaterPumpSwitch::loop() {
 }
 
 void TaskWaterPumpSwitch::run() {
+    // TaskController answers a state-sync request with getCurrentState(); if it
+    // stays empty the app receives "" and cannot draw the switch.
+    currentState = "off";
     TaskProgressUpdate update(getUid(), -1, "off", -1.0f, "");
     TaskController::instance().enqueueTaskProgressUpdate(update);
 
@@ -44,8 +47,10 @@ void TaskWaterPumpSwitch::executeTask(SimpleTaskData& taskData) {
 
         if (state == "on") {
             gpioDriver_.setPumpLevel(0);  // Active LOW
+            currentState = "on";
         } else if (state == "off") {
             gpioDriver_.setPumpLevel(1);
+            currentState = "off";
         } else {
             ESP_LOGW(TAG, "Unknown state: %s", state.c_str());
         }
