@@ -98,7 +98,13 @@ void TaskLedSlider::executeTask(SimpleTaskData& taskData) {
     //try {
         ESP_LOGI(TAG, "Running TaskLedSlider task");
 
-        std::string parameterSliderState = taskData.parametersValues.at(TASK_LED_SLIDER_PARAMETER_SLIDER_STATE);
+        // find(), not at(): exceptions are disabled, so at() would abort.
+        auto it = taskData.parametersValues.find(TASK_LED_SLIDER_PARAMETER_SLIDER_STATE);
+        if (it == taskData.parametersValues.end()) {
+            ESP_LOGE(TAG, "Key not found: %d", (int)TASK_LED_SLIDER_PARAMETER_SLIDER_STATE);
+            return;
+        }
+        std::string parameterSliderState = it->second;
 
         int parameterSliderValue = atoi(parameterSliderState.c_str());
 

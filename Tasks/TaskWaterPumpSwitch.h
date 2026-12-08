@@ -4,7 +4,6 @@
 #include <map>
 #include <string>
 
-#include "driver/gpio.h"
 #include "esp_log.h"
 
 #include "Tasks/TaskBase.h"
@@ -12,11 +11,19 @@
 #include "Tasks/SimpleTaskData.h"
 #include "Tasks/TaskProgressUpdate.h"
 #include "Tasks/TaskController.h"
-#include "Tasks/Esp32WaterGpioDriver.h"
 
 #include "Sensors/SensorDefs.h"
 #include "secrets.h"
 
+// Manual switch for the water pump. It shares the pump and the valve with
+// TaskWaterPlants through WaterActuator (Tasks/WaterHardware.h):
+// - "on" opens the valve, waits for it, then starts the pump. Refused while
+//   a watering is running (reply: "off" plus an error message).
+// - "off" stops the pump and closes the valve. It only undoes a manual "on":
+//   it does not stop a watering in progress.
+// - A manual "on" switches itself off after
+//   WaterTiming::kManualPumpMaxOnMillis, and reports "off" like any other
+//   state change.
 class TaskWaterPumpSwitch : public TaskBase {
 
 public:
@@ -26,21 +33,24 @@ public:
     void loop() override;
     void run() override;
 
-    static constexpr gpio_num_t pinWaterPump = GPIO_NUM_4;
-
 private:
     std::map<int, std::string> parametersValues;
 
-    // Same pump GPIO (and same IWaterGpioDriver seam) as TaskWaterPlants -
-    // both tasks can drive the pump independently, with no valve
-    // coordination between them. See test_host tests for the documented hazard.
-    Esp32WaterGpioDriver gpioDriver_;
+    bool manualOn_ = false;
+    uint32_t manualOnSinceMillis_ = 0;
+    // taskUid of the order that switched the pump on: the automatic "off"
+    // is reported under it, so that order's history shows on -> off.
+    int manualOnTaskUid_ = -1;
 
     struct TaskParams {
         TaskWaterPumpSwitch* obj;
     };
 
     void executeTask(SimpleTaskData& taskData) override;
+
+    void switchOn(int taskUid);
+    void switchOff(int taskUid, const std::string& reason);
+    void report(int taskUid, const std::string& state, const std::string& message);
 };
 
 #endif

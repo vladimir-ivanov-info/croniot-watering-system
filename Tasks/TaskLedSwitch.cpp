@@ -57,7 +57,13 @@ void TaskLedSwitch::executeTask(SimpleTaskData& taskData) {
     //try {
         ESP_LOGI(TAG, "Running LedSwitch task");
 
-        std::string parameterSwitchState = taskData.parametersValues.at(TASK_LED_SWITCH_PARAMETER_SWITCH_STATE);
+        // find(), not at(): exceptions are disabled, so at() would abort.
+        auto it = taskData.parametersValues.find(TASK_LED_SWITCH_PARAMETER_SWITCH_STATE);
+        if (it == taskData.parametersValues.end()) {
+            ESP_LOGE(TAG, "Key not found: %d", (int)TASK_LED_SWITCH_PARAMETER_SWITCH_STATE);
+            return;
+        }
+        std::string parameterSwitchState = it->second;
 
         if (parameterSwitchState == "on") {
             gpio_set_level(pinLedTest, 1);
