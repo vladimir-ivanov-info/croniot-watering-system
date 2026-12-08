@@ -28,6 +28,7 @@ add_executable(host_tests
     ${REPO_ROOT}/Sensors/SensorWiFiInfoLogic.cpp
     ${REPO_ROOT}/Sensors/SensorCurrentTimeLogic.cpp
     ${REPO_ROOT}/Tasks/TaskWaterPlantsLogic.cpp
+    ${REPO_ROOT}/Tasks/WaterActuator.cpp
 
     SensorBatteryLogicTest.cpp
     SensorSolarPanelLogicTest.cpp
@@ -35,7 +36,7 @@ add_executable(host_tests
     SensorCurrentTimeLogicTest.cpp
     TaskWaterPlantsLogicTest.cpp
     WaterSequenceControllerTest.cpp
-    WaterTaskInteractionHazardTest.cpp
+    WaterActuatorTest.cpp
 )
 
 target_include_directories(host_tests PRIVATE
