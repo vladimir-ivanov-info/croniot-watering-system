@@ -23,6 +23,7 @@ idf_component_register(
         "../Tasks/TaskWaterPlants.cpp"
         "../Tasks/TaskWaterPlantsLogic.cpp"
         "../Tasks/TaskWaterPumpSwitch.cpp"
+        "../Tasks/TaskValveLineSwitch.cpp"
         "../Tasks/TaskLedSlider.cpp"
     INCLUDE_DIRS 
         "."

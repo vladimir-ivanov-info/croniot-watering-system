@@ -5,6 +5,7 @@
 #include "Tasks/TaskLedSwitch.h"
 #include "Tasks/TaskWaterPlants.h"
 #include "Tasks/TaskWaterPumpSwitch.h"
+#include "Tasks/TaskValveLineSwitch.h"
 #include "Tasks/TaskLedSlider.h"
 
 #include "Parameters/StatefulParameterSwitch.h"

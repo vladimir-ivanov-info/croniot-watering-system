@@ -27,6 +27,10 @@
 #define TASK_LED_SLIDER 6
     #define TASK_LED_SLIDER_PARAMETER_SLIDER_STATE 1
 
+#define TASK_VALVE_LINE1_SWITCH 7
+#define TASK_VALVE_LINE2_SWITCH 8
+    // Both use parameter uid 1 for the on/off state (TaskValveLineSwitch::kSwitchStateParameterUid)
+
 
 
 
