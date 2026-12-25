@@ -19,7 +19,7 @@ void TaskLedTest::loop() {
     SimpleTaskData* raw = nullptr;
     if (xQueueReceive(messageQueue, &raw, portMAX_DELAY) == pdPASS && raw) {
         std::unique_ptr<SimpleTaskData> taskData(raw);
-        executeTask(*taskData);
+        runTask(*taskData);
     }
     ESP_LOGI(TAG, "Loop finished");
 }

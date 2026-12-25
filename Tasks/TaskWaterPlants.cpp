@@ -28,7 +28,7 @@ void TaskWaterPlants::loop() {
     SimpleTaskData* raw = nullptr;
     if (xQueueReceive(messageQueue, &raw, portMAX_DELAY) == pdPASS && raw) {
         std::unique_ptr<SimpleTaskData> taskData(raw);
-        executeTask(*taskData);
+        runTask(*taskData);
     }
     ESP_LOGI(TAG, "Loop finished");
 }
@@ -49,18 +49,23 @@ void TaskWaterPlants::executeTask(SimpleTaskData& taskData) {
         ESP_LOGE(TAG, "Key not found: %d", parameterDuration);
         // Template for other projects: a structured event alongside the
         // plain log line, for the cases worth finding without grepping
-        // through free-text messages. Doesn't fix the bug this reveals
-        // (no FAILED progress update follows - see the plan's PR8 notes);
-        // that's a separate, deliberate fix left for its own change.
+        // through free-text messages. The ERROR update below ends the task
+        // (it already reported RUNNING), so it doesn't stay RUNNING forever.
         croniot::log::event("task_param_missing", croniot::log::Level::Error,
                             {{"taskUid", std::to_string(taskData.taskUid)},
                              {"param", std::to_string(parameterDuration)}});
+        TaskProgressUpdate error(getUid(), taskData.taskUid, "ERROR", 0.0f,
+                                 "Missing parameter: duration (" + std::to_string(parameterDuration) + ")");
+        TaskController::instance().enqueueTaskProgressUpdate(error);
         return;
     }
 
     auto parsedSeconds = TaskWaterPlantsLogic::parseDurationSeconds(it->second);
     if (!parsedSeconds.has_value()) {
         ESP_LOGE(TAG, "Invalid duration value: %s", it->second.c_str());
+        TaskProgressUpdate error(getUid(), taskData.taskUid, "ERROR", 0.0f,
+                                 "Invalid duration: '" + it->second.substr(0, 32) + "'");
+        TaskController::instance().enqueueTaskProgressUpdate(error);
         return;
     }
 
