@@ -32,6 +32,12 @@ Controls water pumps and solenoid valves, monitors battery and solar panel statu
 
 The ESP32 connects to WiFi, reaches the croniot server (local or cloud VPS), and communicates over MQTT. The Croniot Android app connects to the same server — so you can monitor and control the device from anywhere.
 
+## Pinout
+
+<img src="docs/pinout.svg" alt="Watering system pinout: ESP32-C6, ADS1115, sensors, pump, valve controller and LEDs" width="680">
+
+Derived from the firmware, not from the physical wiring. Also available as standalone HTML: [`docs/pinout.html`](docs/pinout.html).
+
 ## Hardware
 
 | Component | Connection | Function |
