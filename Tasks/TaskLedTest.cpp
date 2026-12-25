@@ -1,4 +1,5 @@
 #include "TaskLedTest.h"
+#include "Tasks/TaskWaterPlantsLogic.h"
 #include <memory>
 
 static const char* TAG = "TaskLedTest";
@@ -39,8 +40,20 @@ void TaskLedTest::executeTask(SimpleTaskData& taskData) {
     //try {
         ESP_LOGI(TAG, "Parameters size: %d", (int)taskData.parametersValues.size());
 
-        std::string durationStr = taskData.parametersValues.at(parameterDuration);
-        int durationSeconds = std::stoi(durationStr);
+        // find() and from_chars, not at() and std::stoi: exceptions are
+        // disabled, so a missing or non-numeric value would abort.
+        auto it = taskData.parametersValues.find(parameterDuration);
+        if (it == taskData.parametersValues.end()) {
+            ESP_LOGE(TAG, "Key not found: %d", parameterDuration);
+            return;
+        }
+        auto parsedSeconds = TaskWaterPlantsLogic::parseDurationSeconds(it->second);
+        if (!parsedSeconds.has_value()) {
+            ESP_LOGE(TAG, "Invalid duration value: %s", it->second.c_str());
+            return;
+        }
+        // 1-10 s, the bounds the task type declares (TasksInitializer.cpp).
+        int durationSeconds = TaskWaterPlantsLogic::clampDurationSeconds(*parsedSeconds, 1, 10);
 
         gpio_set_level(pinLedTest, 1);
         ESP_LOGI(TAG, "Running LedTest for %d seconds", durationSeconds);

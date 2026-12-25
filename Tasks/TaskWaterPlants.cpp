@@ -1,5 +1,6 @@
 #include "TaskWaterPlants.h"
 #include "Tasks/TaskWaterPlantsLogic.h"
+#include "Tasks/WaterHardware.h"
 #include "Tasks/TaskStep.h"
 #include "log/Log.h"
 #include <memory>
@@ -8,20 +9,9 @@
 static const char* TAG = "TaskWaterPlants";
 
 TaskWaterPlants::TaskWaterPlants()
-    : TaskBase("TaskWaterPlants", 4096, 1, 1),
-      gpioDriver_(pinWaterPump, pinElectricValve1, pinElectricValve2),
-      sequence_(gpioDriver_) {
-    gpio_config_t io_conf = {};
-    io_conf.intr_type = GPIO_INTR_DISABLE;
-    // INPUT_OUTPUT, not OUTPUT: lets main.cpp's OTA gate read back whether
-    // a relay is on (an output-only pin always reads 0).
-    io_conf.mode = GPIO_MODE_INPUT_OUTPUT;
-    io_conf.pin_bit_mask = (1ULL << pinWaterPump) | (1ULL << pinElectricValve1) | (1ULL << pinElectricValve2);
-    io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
-    io_conf.pull_up_en = GPIO_PULLUP_DISABLE;
-    gpio_config(&io_conf);
-
-    sequence_.driveToSafeState();
+    : TaskBase("TaskWaterPlants", 4096, 1, 1) {
+    // Configures the pump and valve pins and leaves them in the safe state.
+    waterActuator();
 }
 
 void TaskWaterPlants::loop() {
@@ -69,6 +59,19 @@ void TaskWaterPlants::executeTask(SimpleTaskData& taskData) {
     int totalDuration = TaskWaterPlantsLogic::computeTotalDurationMillis(wateringDurationMillis);
     int elapsed = 0;
 
+    // The pump and the valve are shared with TaskWaterPumpSwitch. If the
+    // pump is on by hand, this watering is refused rather than queued or
+    // taking over: the switch's "off" is the user's call, not ours.
+    WaterActuator& actuator = waterActuator();
+    constexpr WaterActuator::Owner kOwner = WaterActuator::Owner::Watering;
+    if (!actuator.tryAcquire(kOwner)) {
+        ESP_LOGW(TAG, "Water pump in manual use: watering %d refused", taskData.taskUid);
+        TaskProgressUpdate refused(getUid(), taskData.taskUid, "ERROR", 0.0f,
+                                   "Water pump is on by hand: turn the water pump switch off and try again");
+        TaskController::instance().enqueueTaskProgressUpdate(refused);
+        return;
+    }
+
     auto sendProgress = [&](int elapsedMillis) {
         float progress = TaskWaterPlantsLogic::computeProgress(elapsedMillis, totalDuration);
         TaskProgressUpdate prog(getUid(), taskData.taskUid, "RUNNING", progress, "");
@@ -81,7 +84,7 @@ void TaskWaterPlants::executeTask(SimpleTaskData& taskData) {
     // physical action actually happened. `ok=true` here reflects that
     // the call was made, not a sensor confirmation the valve actually
     // moved - this hardware has no position feedback to check against.
-    sequence_.openWaterValve();
+    actuator.openValve(kOwner);
     croniot::task::step(taskData.taskUid, "valve_open", true);
     for (int i = 0; i < TaskWaterPlantsLogic::kOpenTimeMillis; i += 1000) {
         vTaskDelay(pdMS_TO_TICKS(1000));
@@ -89,7 +92,7 @@ void TaskWaterPlants::executeTask(SimpleTaskData& taskData) {
         sendProgress(elapsed);
     }
 
-    sequence_.startWatering();
+    actuator.startPump(kOwner);
     croniot::task::step(taskData.taskUid, "watering_start", true);
     for (int i = 0; i < wateringDurationMillis; i += 1000) {
         vTaskDelay(pdMS_TO_TICKS(1000));
@@ -97,7 +100,7 @@ void TaskWaterPlants::executeTask(SimpleTaskData& taskData) {
         sendProgress(elapsed);
     }
 
-    sequence_.stopWatering();
+    actuator.stopPump(kOwner);
     croniot::task::step(taskData.taskUid, "watering_stop", true);
     for (int i = 0; i < TaskWaterPlantsLogic::kCloseDelayMillis; i += 1000) {
         vTaskDelay(pdMS_TO_TICKS(1000));
@@ -105,7 +108,7 @@ void TaskWaterPlants::executeTask(SimpleTaskData& taskData) {
         sendProgress(elapsed);
     }
 
-    sequence_.closeWaterValve();
+    actuator.closeValve(kOwner);
     croniot::task::step(taskData.taskUid, "valve_close", true);
     for (int i = 0; i < TaskWaterPlantsLogic::kCloseTimeMillis; i += 1000) {
         vTaskDelay(pdMS_TO_TICKS(1000));
@@ -124,7 +127,8 @@ void TaskWaterPlants::executeTask(SimpleTaskData& taskData) {
     // The valve has had its closing time: stop driving it, so both lines are
     // back to the resting state (otherwise valve2 stays high until reboot and
     // wateringIdle() in main.cpp keeps refusing firmware updates).
-    sequence_.releaseValve();
+    actuator.releaseValve(kOwner);
+    actuator.release(kOwner);
 
     ESP_LOGI(TAG, "Watering task finished");
 }

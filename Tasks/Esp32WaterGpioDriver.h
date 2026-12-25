@@ -6,8 +6,8 @@
 
 // Real ESP-IDF implementation of IWaterGpioDriver, wrapping gpio_set_level.
 // A pin passed as GPIO_NUM_NC ("not connected") makes the corresponding
-// setter a no-op - used by callers that only ever drive a subset of pins
-// (e.g. TaskWaterPumpSwitch only ever calls setPumpLevel).
+// setter a no-op. The firmware's only instance lives in WaterHardware.cpp,
+// behind WaterActuator: tasks never drive these pins directly.
 class Esp32WaterGpioDriver : public IWaterGpioDriver {
 public:
     Esp32WaterGpioDriver(gpio_num_t pumpPin, gpio_num_t valve1Pin, gpio_num_t valve2Pin)
